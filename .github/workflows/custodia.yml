@@ -208,6 +208,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # `uvx` corre el comando sin instalar el paquete de forma permanente. El runner no
+      # lo trae: se instala con pip, que si viene.
+      - name: instala uvx
+        run: |
+          set -eu
+          python3 -m pip install --user --quiet uv
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
       - name: emite la capsula en un comando
         run: |
           set -eu
