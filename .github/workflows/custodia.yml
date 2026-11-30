@@ -1,6 +1,7 @@
 # Consumidor de referencia. Lo unico que este repositorio sabe hacer con protocol-core
-# es usarlo: no lo clona, no lo instala, no importa su paquete. Tres trabajos, tres
-# mediciones de la misma puerta — verde, rojo con `fallar: false` y rojo por default.
+# es usarlo: no lo clona, no lo instala, no importa su paquete. Siete trabajos, siete
+# mediciones de la misma puerta — verde, rojo con `fallar: false`, rojo por default,
+# el recibo archivado y los tres desenlaces de la atribucion.
 name: custodia
 
 on:
@@ -19,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - id: puerta
-        uses: alexisromtz-lab/protocol-core@v0.3.0
+        uses: alexisromtz-lab/protocol-core@v0.3.1
         with:
           recibos: recibos/R1.json,recibos/R2.json
 
@@ -42,7 +43,7 @@ jobs:
       # `R2-roto.json` es internamente valido: mide otro estado de B, y por eso lo unico
       # roto es la frontera.
       - id: puerta
-        uses: alexisromtz-lab/protocol-core@v0.3.0
+        uses: alexisromtz-lab/protocol-core@v0.3.1
         with:
           recibos: recibos/R1.json,recibos/R2-roto.json
           fallar: false
@@ -64,7 +65,7 @@ jobs:
 
       - id: puerta
         continue-on-error: true
-        uses: alexisromtz-lab/protocol-core@v0.3.0
+        uses: alexisromtz-lab/protocol-core@v0.3.1
         with:
           recibos: recibos/R1.json,recibos/R2-roto.json
 
@@ -84,7 +85,7 @@ jobs:
       # `salida:` es la superficie que un comprador archiva: el recibo de extremo a
       # extremo en forma canonica. Ningun trabajo lo habia ejercitado.
       - id: puerta
-        uses: alexisromtz-lab/protocol-core@v0.3.0
+        uses: alexisromtz-lab/protocol-core@v0.3.1
         with:
           recibos: recibos/R1.json,recibos/R2.json
           salida: cadena-compuesta.json
@@ -106,3 +107,93 @@ jobs:
         with:
           name: cadena-compuesta
           path: cadena-compuesta.json
+
+  # Los tres desenlaces de la atribucion. La puerta NO firma —firmar exige la semilla
+  # privada y este paso corre sin secretos—; coteja la firma que el emisor dejo al lado
+  # del compuesto. Un recibo que se firmara a si mismo se autorizaria solo.
+  compuesto-firmado:
+    name: el compuesto de un tercero coteja su autor
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # `exigir-firma: "true"` convierte la ausencia de firma en rojo. El default
+      # permisivo esconde justo el caso que el contrato prohibe.
+      - id: puerta
+        uses: alexisromtz-lab/protocol-core@v0.3.1
+        with:
+          recibos: recibos/R1.json,recibos/R2.json
+          firma: recibos/compuesto-firmado.firma
+          clave: recibos/compuesto-firmado.pub
+          exigir-firma: "true"
+          salida: compuesto-con-atribucion.json
+
+      - name: exige el verde, la cadena intacta y la firma cotejada
+        env:
+          RC: ${{ steps.puerta.outputs.rc }}
+          VEREDICTO: ${{ steps.puerta.outputs.veredicto }}
+          FIRMADO: ${{ steps.puerta.outputs.firmado }}
+        run: |
+          set -eu
+          test "$RC" = "0"
+          test "$VEREDICTO" = "intacta"
+          test "$FIRMADO" = "true"
+
+      # La firma cubre los bytes canonicos del compuesto, no el archivo tal como esta
+      # guardado: si el motor reemite otro byte, la firma ya no cubriria lo archivado.
+      - name: el compuesto guardado es el que el motor reemite
+        run: |
+          set -eu
+          cmp compuesto-con-atribucion.json recibos/compuesto-firmado.json
+
+  firma-alterada:
+    name: un bit en la firma no toca la cadena y mata la atribucion
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # `compuesto-firmado-alterada.firma` es la firma real con su primer caracter
+      # cambiado. La cadena sigue intacta porque el compuesto no se toco: lo que se
+      # cae es la atribucion, que es exactamente lo que una firma tiene que sostener.
+      - id: puerta
+        uses: alexisromtz-lab/protocol-core@v0.3.1
+        with:
+          recibos: recibos/R1.json,recibos/R2.json
+          firma: recibos/compuesto-firmado-alterada.firma
+          clave: recibos/compuesto-firmado.pub
+          fallar: false
+
+      - name: exige la cadena intacta y la atribucion que no coteja
+        env:
+          RC: ${{ steps.puerta.outputs.rc }}
+          VEREDICTO: ${{ steps.puerta.outputs.veredicto }}
+          FIRMADO: ${{ steps.puerta.outputs.firmado }}
+        run: |
+          set -eu
+          test "$RC" = "1"
+          test "$VEREDICTO" = "intacta"
+          test "$FIRMADO" = "false"
+
+  pareja-incompleta:
+    name: media pareja de firma no es un cero
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Firma sin clave publica: no se puede cotejar y no se puede decir que no
+      # coteja. `2` es «no se pudo leer», que es distinto de `1`.
+      - id: puerta
+        uses: alexisromtz-lab/protocol-core@v0.3.1
+        with:
+          recibos: recibos/R1.json,recibos/R2.json
+          firma: recibos/compuesto-firmado.firma
+          fallar: false
+
+      - name: exige el dos y que nada se declare firmado
+        env:
+          RC: ${{ steps.puerta.outputs.rc }}
+          FIRMADO: ${{ steps.puerta.outputs.firmado }}
+        run: |
+          set -eu
+          test "$RC" = "2"
+          test "$FIRMADO" = "false"
