@@ -74,3 +74,35 @@ jobs:
         run: |
           set -eu
           test "$RESULTADO" = "failure"
+
+  recibo-compuesto:
+    name: entrega el recibo compuesto como artefacto
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # `salida:` es la superficie que un comprador archiva: el recibo de extremo a
+      # extremo en forma canonica. Ningun trabajo lo habia ejercitado.
+      - id: puerta
+        uses: alexisromtz-lab/protocol-core@v0.3.0
+        with:
+          recibos: recibos/R1.json,recibos/R2.json
+          salida: cadena-compuesta.json
+
+      - name: el recibo dice exactamente lo que la cadena mide
+        env:
+          RECIBO: ${{ steps.puerta.outputs.recibo }}
+        run: |
+          set -eu
+          test "$RECIBO" = "cadena-compuesta.json"
+          test -s "$RECIBO"
+          jq -e '.formato == "recibo-de-composicion/2"
+                 and .origen == "A" and .destino == "C"
+                 and .veredicto == "intacta"
+                 and .sostiene == true
+                 and (.tramos | length) == 2' "$RECIBO" > /dev/null
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cadena-compuesta
+          path: cadena-compuesta.json

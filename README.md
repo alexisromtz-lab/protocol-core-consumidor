@@ -17,13 +17,14 @@ workflow no corrió, esa frase era una afirmación; ahora es una medición.
     recibos: recibos/R1.json,recibos/R2.json
 ```
 
-## Tres trabajos, tres mediciones
+## Cuatro trabajos, cuatro mediciones
 
 | trabajo | qué mide | resultado esperado |
 |---|---|---|
 | `compone` | la cadena real `A → B → C` | `rc=0`, veredicto `intacta` |
 | `frontera-rota` | un `B → C` internamente válido que leyó otro estado de `B`, con `fallar: false` | `rc=1`, veredicto `frontera_rota` |
 | `rojo-por-default` | el default `fallar: true` | el paso falla solo: `outcome=failure` |
+| `recibo-compuesto` | `salida:` — el recibo de extremo a extremo que se archiva | un JSON canónico de 2 tramos, `A → C`, subido como artefacto |
 
 El segundo caso es el que importa comercialmente: el recibo roto **no** es basura sintáctica.
 Se generó pidiéndole al motor el digest recalculado de un `B` distinto y publicándolo, que es lo
