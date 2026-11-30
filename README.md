@@ -5,7 +5,7 @@ No clona el motor, no lo instala y no importa su paquete: lo **usa** como acció
 exactamente lo que va a hacer un tercero.
 
 La pregunta que responde este repositorio no es «¿funciona el álgebra?» —eso está probado en
-418 pruebas del motor— sino «¿puede un repositorio distinto del dueño componer una cadena de
+427 pruebas del motor— sino «¿puede un repositorio distinto del dueño componer una cadena de
 custodia con tres renglones de YAML, sin secretos y sin permisos extra?». Hasta que este
 workflow no corrió, esa frase era una afirmación; ahora es una medición.
 
@@ -17,7 +17,7 @@ workflow no corrió, esa frase era una afirmación; ahora es una medición.
     recibos: recibos/R1.json,recibos/R2.json
 ```
 
-## Siete trabajos, siete mediciones
+## Ocho trabajos, ocho mediciones
 
 | trabajo | qué mide | resultado esperado |
 |---|---|---|
@@ -28,6 +28,7 @@ workflow no corrió, esa frase era una afirmación; ahora es una medición.
 | `compuesto-firmado` | la firma del emisor junto al compuesto, con `exigir-firma: "true"` | `rc=0`, `intacta`, `firmado=true` |
 | `firma-alterada` | la misma firma con un carácter cambiado | `rc=1`, la cadena sigue `intacta`, `firmado=false` |
 | `pareja-incompleta` | firma sin clave pública | `rc=2`, `firmado=false` |
+| `capsula` | `protocol-componer --capsula`: emite la carpeta y la verifica con `env -i`, sin red y sin el paquete instalado | `-> cierra`, ocho piezas subidas como artefacto |
 
 El segundo caso es el que importa comercialmente: el recibo roto **no** es basura sintáctica.
 Se generó pidiéndole al motor el digest recalculado de un `B` distinto y publicándolo, que es lo
@@ -59,5 +60,5 @@ bytes y no el archivo tal como quedó en el disco.
 Nada de aquí acredita adopción: un consumidor de referencia prueba que la superficie **existe y
 es usable**, no que alguien la vaya a usar. Eso se mide en descargas del release y en issues.
 
-Publicado desde `protocol-core` v0.3.1, con `SHA256SUMS.txt` en
-[el release](https://github.com/alexisromtz-lab/protocol-core/releases/tag/v0.3.1).
+Publicado desde `protocol-core` v0.3.2, con `SHA256SUMS.txt` en
+[el release](https://github.com/alexisromtz-lab/protocol-core/releases/tag/v0.3.2).
