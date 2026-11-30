@@ -216,31 +216,16 @@ jobs:
           python3 -m pip install --user --quiet uv
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: emite la capsula en un comando
+      # Este guion es el mismo que cita la oferta comercial: si se rompe aqui, se rompe
+      # el comando que el comprador copia en su terminal.
+      - name: emite la capsula y la verifica sin red
         run: |
           set -eu
-          uvx --from "git+https://github.com/alexisromtz-lab/protocol-core@v0.3.2" \
-            protocol-componer \
-            --compuesto recibos/compuesto-firmado.json \
-            --firma recibos/compuesto-firmado.firma \
-            --clave recibos/compuesto-firmado.pub \
-            --regla reglas/regla-A-B.txt \
-            --regla reglas/regla-B-C.txt \
-            --capsula capsula
+          bash demo.sh | tee demo.txt
+          grep -q -- '-> cierra' demo.txt
           test -s capsula/verificar.py
           test -s capsula/LEEME.txt
-
-      - name: la verifica offline, con el interprete del sistema
-        run: |
-          set -eu
-          cd capsula
-          env -i "$(command -v python3)" -B verificar.py \
-            --recibo compuesto.json \
-            --firma compuesto.firma \
-            --clave compuesto.pub \
-            --regla regla-1-A-B.txt \
-            --regla regla-2-B-C.txt | tee veredicto.txt
-          grep -q -- '-> cierra' veredicto.txt
+          test "$(ls -1 capsula | wc -l)" = "8"
 
       - uses: actions/upload-artifact@v4
         with:

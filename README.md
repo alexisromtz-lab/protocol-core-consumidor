@@ -28,13 +28,24 @@ workflow no corrió, esa frase era una afirmación; ahora es una medición.
 | `compuesto-firmado` | la firma del emisor junto al compuesto, con `exigir-firma: "true"` | `rc=0`, `intacta`, `firmado=true` |
 | `firma-alterada` | la misma firma con un carácter cambiado | `rc=1`, la cadena sigue `intacta`, `firmado=false` |
 | `pareja-incompleta` | firma sin clave pública | `rc=2`, `firmado=false` |
-| `capsula` | `protocol-componer --capsula`: emite la carpeta y la verifica con `env -i`, sin red y sin el paquete instalado | `-> cierra`, ocho piezas subidas como artefacto |
+| `capsula` | `bash demo.sh`: emite la carpeta con el comando publicado y la verifica con `env -i`, sin red y sin el paquete instalado | `-> cierra`, ocho piezas subidas como artefacto |
 
 El segundo caso es el que importa comercialmente: el recibo roto **no** es basura sintáctica.
 Se generó pidiéndole al motor el digest recalculado de un `B` distinto y publicándolo, que es lo
 que haría un productor honesto que midió otro estado. El recibo es válido; lo roto es la
 frontera. La puerta lo nombra —`frontera | rota | el tramo anterior dejo 1cf813700b96 y el
 siguiente leyo 3a47025f7cfe`— en vez de reventar o de devolver vacío.
+
+## La prueba de un renglón
+
+```bash
+git clone -q https://github.com/alexisromtz-lab/protocol-core-consumidor && cd protocol-core-consumidor && bash demo.sh
+```
+
+Necesita `uvx` y `python3`; no necesita credenciales ni acceso a nada privado. Emite la carpeta de
+verificación del compuesto firmado que vive en `recibos/` y la comprueba con `env -i`, sin red y sin
+el paquete instalado, y termina en `-> cierra`. Un carácter cambiado en cualquier archivo de
+`capsula/` la pone en `REFUTA` con `rc=1`. Es el mismo guion que corre el trabajo `capsula`.
 
 ## El límite, dicho por el propio motor
 
