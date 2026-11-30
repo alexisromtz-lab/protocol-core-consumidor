@@ -1,0 +1,76 @@
+# Consumidor de referencia. Lo unico que este repositorio sabe hacer con protocol-core
+# es usarlo: no lo clona, no lo instala, no importa su paquete. Tres trabajos, tres
+# mediciones de la misma puerta — verde, rojo con `fallar: false` y rojo por default.
+name: custodia
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compone:
+    name: compone la cadena
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: puerta
+        uses: alexisromtz-lab/protocol-core@v0.3.0
+        with:
+          recibos: recibos/R1.json,recibos/R2.json
+
+      - name: exige el verde y el veredicto
+        env:
+          RC: ${{ steps.puerta.outputs.rc }}
+          VEREDICTO: ${{ steps.puerta.outputs.veredicto }}
+        run: |
+          set -eu
+          test "$RC" = "0"
+          test "$VEREDICTO" = "intacta"
+
+  frontera-rota:
+    name: nombra la frontera rota sin romper el trabajo
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # `fallar: false` deja la decision al consumidor, que lee `outputs.rc`. El recibo
+      # `R2-roto.json` es internamente valido: mide otro estado de B, y por eso lo unico
+      # roto es la frontera.
+      - id: puerta
+        uses: alexisromtz-lab/protocol-core@v0.3.0
+        with:
+          recibos: recibos/R1.json,recibos/R2-roto.json
+          fallar: false
+
+      - name: exige el rojo y su palabra
+        env:
+          RC: ${{ steps.puerta.outputs.rc }}
+          VEREDICTO: ${{ steps.puerta.outputs.veredicto }}
+        run: |
+          set -eu
+          test "$RC" = "1"
+          test "$VEREDICTO" = "frontera_rota"
+
+  rojo-por-default:
+    name: el paso se pone en rojo sin que el workflow lo lea
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: puerta
+        continue-on-error: true
+        uses: alexisromtz-lab/protocol-core@v0.3.0
+        with:
+          recibos: recibos/R1.json,recibos/R2-roto.json
+
+      - name: exige que el paso anterior haya fallado
+        env:
+          RESULTADO: ${{ steps.puerta.outcome }}
+        run: |
+          set -eu
+          test "$RESULTADO" = "failure"
